@@ -263,7 +263,10 @@ function adaptExperiment(proto: Record<string, unknown>): Experiment {
     ownerEmail: (proto.ownerEmail as string) || '',
     type,
     state,
-    variants: (proto.variants as Experiment['variants']) || [],
+    variants: ((proto.variants as Experiment['variants']) || []).map((variant) => ({
+      ...variant,
+      payloadJson: variant.payloadJson ?? '',
+    })),
     layerId: (proto.layerId as string) || '',
     hashSalt: (proto.hashSalt as string) || '',
     primaryMetricId: (proto.primaryMetricId as string) || '',

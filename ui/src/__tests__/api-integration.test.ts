@@ -208,6 +208,27 @@ describe('API contract — response envelope unwrapping', () => {
 });
 
 describe('API contract — default/fallback values', () => {
+  it('restores omitted variant payload defaults without changing configured payloads', async () => {
+    server.use(
+      http.post(`${MGMT_SVC}/GetExperiment`, () =>
+        HttpResponse.json({
+          experimentId: 'variant-defaults',
+          name: 'Variant defaults',
+          variants: [
+            { variantId: 'control', name: 'control', trafficFraction: 0.5, isControl: true },
+            { variantId: 'treatment', name: 'treatment', trafficFraction: 0.5, payloadJson: '{"model":"v2"}' },
+          ],
+        }),
+      ),
+    );
+
+    const exp = await getExperiment('variant-defaults');
+    expect(exp.variants[0].payloadJson).toBe('');
+    expect(exp.variants[1].payloadJson).toBe('{"model":"v2"}');
+    expect(exp.variants[0].isControl).toBe(true);
+    expect(exp.variants[1].trafficFraction).toBe(0.5);
+  });
+
   it('defaults missing optional fields', async () => {
     server.use(
       http.post(`${MGMT_SVC}/GetExperiment`, () =>
