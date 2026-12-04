@@ -600,7 +600,11 @@ export async function getLayerAllocations(
     { layerId: string; includeReleased: boolean },
     { allocations?: LayerAllocation[] }
   >(MGMT_URL, MGMT_SVC, 'GetLayerAllocations', { layerId, includeReleased });
-  return raw.allocations || [];
+  return (raw.allocations || []).map((allocation) => ({
+    ...allocation,
+    startBucket: allocation.startBucket ?? 0,
+    endBucket: allocation.endBucket ?? 0,
+  }));
 }
 
 // ---- MetricDefinition wire-format helpers ----

@@ -15,6 +15,7 @@ import { server } from '@/__mocks__/server';
 import {
   listExperiments,
   getExperiment,
+  getLayerAllocations,
   createExperiment,
   startExperiment,
   concludeExperiment,
@@ -208,6 +209,25 @@ describe('API contract — response envelope unwrapping', () => {
 });
 
 describe('API contract — default/fallback values', () => {
+  it.each([
+    { wire: { endBucket: 9999 }, start: 0, end: 9999 },
+    { wire: {}, start: 0, end: 0 },
+    { wire: { startBucket: 10, endBucket: 20 }, start: 10, end: 20 },
+  ])('restores allocation bucket defaults for $wire', async ({ wire, start, end }) => {
+    server.use(
+      http.post(`${MGMT_SVC}/GetLayerAllocations`, () =>
+        HttpResponse.json({
+          allocations: [{ allocationId: 'allocation-1', experimentId: 'experiment-1', ...wire }],
+        }),
+      ),
+    );
+
+    const allocations = await getLayerAllocations('layer-defaults');
+    expect(allocations[0].startBucket).toBe(start);
+    expect(allocations[0].endBucket).toBe(end);
+    expect(allocations[0].experimentId).toBe('experiment-1');
+  });
+
   it('restores omitted variant payload defaults without changing configured payloads', async () => {
     server.use(
       http.post(`${MGMT_SVC}/GetExperiment`, () =>
