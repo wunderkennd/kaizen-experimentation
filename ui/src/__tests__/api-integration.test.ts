@@ -15,6 +15,7 @@ import { server } from '@/__mocks__/server';
 import {
   listExperiments,
   getExperiment,
+  getLayerAllocations,
   createExperiment,
   startExperiment,
   concludeExperiment,
@@ -208,6 +209,46 @@ describe('API contract — response envelope unwrapping', () => {
 });
 
 describe('API contract — default/fallback values', () => {
+  it.each([
+    { wire: { endBucket: 9999 }, start: 0, end: 9999 },
+    { wire: {}, start: 0, end: 0 },
+    { wire: { startBucket: 10, endBucket: 20 }, start: 10, end: 20 },
+  ])('restores allocation bucket defaults for $wire', async ({ wire, start, end }) => {
+    server.use(
+      http.post(`${MGMT_SVC}/GetLayerAllocations`, () =>
+        HttpResponse.json({
+          allocations: [{ allocationId: 'allocation-1', experimentId: 'experiment-1', ...wire }],
+        }),
+      ),
+    );
+
+    const allocations = await getLayerAllocations('layer-defaults');
+    expect(allocations[0].startBucket).toBe(start);
+    expect(allocations[0].endBucket).toBe(end);
+    expect(allocations[0].experimentId).toBe('experiment-1');
+  });
+
+  it('restores omitted variant payload defaults without changing configured payloads', async () => {
+    server.use(
+      http.post(`${MGMT_SVC}/GetExperiment`, () =>
+        HttpResponse.json({
+          experimentId: 'variant-defaults',
+          name: 'Variant defaults',
+          variants: [
+            { variantId: 'control', name: 'control', trafficFraction: 0.5, isControl: true },
+            { variantId: 'treatment', name: 'treatment', trafficFraction: 0.5, payloadJson: '{"model":"v2"}' },
+          ],
+        }),
+      ),
+    );
+
+    const exp = await getExperiment('variant-defaults');
+    expect(exp.variants[0].payloadJson).toBe('');
+    expect(exp.variants[1].payloadJson).toBe('{"model":"v2"}');
+    expect(exp.variants[0].isControl).toBe(true);
+    expect(exp.variants[1].trafficFraction).toBe(0.5);
+  });
+
   it('defaults missing optional fields', async () => {
     server.use(
       http.post(`${MGMT_SVC}/GetExperiment`, () =>

@@ -263,7 +263,10 @@ function adaptExperiment(proto: Record<string, unknown>): Experiment {
     ownerEmail: (proto.ownerEmail as string) || '',
     type,
     state,
-    variants: (proto.variants as Experiment['variants']) || [],
+    variants: ((proto.variants as Experiment['variants']) || []).map((variant) => ({
+      ...variant,
+      payloadJson: variant.payloadJson ?? '',
+    })),
     layerId: (proto.layerId as string) || '',
     hashSalt: (proto.hashSalt as string) || '',
     primaryMetricId: (proto.primaryMetricId as string) || '',
@@ -597,7 +600,11 @@ export async function getLayerAllocations(
     { layerId: string; includeReleased: boolean },
     { allocations?: LayerAllocation[] }
   >(MGMT_URL, MGMT_SVC, 'GetLayerAllocations', { layerId, includeReleased });
-  return raw.allocations || [];
+  return (raw.allocations || []).map((allocation) => ({
+    ...allocation,
+    startBucket: allocation.startBucket ?? 0,
+    endBucket: allocation.endBucket ?? 0,
+  }));
 }
 
 // ---- MetricDefinition wire-format helpers ----
